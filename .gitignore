@@ -1,0 +1,64 @@
+# Local configuration and credentials (only sanitized examples are public).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+
+# Dependencies, caches and generated builds.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+/frontend/dist/
+# The OpenClaw package requires its checked-in dist/index.js entry point.
+.python_packages/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo
+coverage/
+.coverage
+/tmp/
+
+# Local logs and private data exports.
+logs/
+*.log
+*.log.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.csv
+*.tsv
+*.parquet
+*.jsonl
+/data/
+/private/
+/backups/
+
+# Thesis sources, drafts, reports, attachments and screenshots stay local.
+/毕业设计/
+*.pdf
+*.doc
+*.docx
+*.zip
+*.7z
+*.rar
+/docs/final_thesis_draft.md
+/docs/final_report_notes.md
+/scripts/capture_thesis_figures.mjs
+/ui-validation.png
+
+# Local editor and OS metadata.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

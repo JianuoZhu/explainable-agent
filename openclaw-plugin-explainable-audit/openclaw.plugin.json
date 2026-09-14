@@ -1,0 +1,29 @@
+{
+  "id": "explainable-audit-guard",
+  "name": "Explainable Audit Guard",
+  "version": "0.1.0",
+  "description": "Pre-execution tool-call auditing with block and human approval decisions.",
+  "entry": "./dist/index.js",
+  "contracts": {
+    "hooks": [
+      "before_tool_call"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "auditUrl": {
+        "type": "string",
+        "description": "Base URL of the Python audit service.",
+        "default": "http://127.0.0.1:8000"
+      }
+    }
+  },
+  "uiHints": {
+    "auditUrl": {
+      "label": "Audit service URL",
+      "placeholder": "http://127.0.0.1:8000"
+    }
+  }
+}

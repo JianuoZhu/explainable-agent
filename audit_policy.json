@@ -1,0 +1,144 @@
+{
+  "version": "2026.05-generic-v1",
+  "semantic_audit_enabled": true,
+  "approval_timeout_seconds": 30,
+  "domains": [
+    "finance",
+    "system",
+    "database",
+    "privacy",
+    "code_execution",
+    "general_compliance"
+  ],
+  "rules": [
+    {
+      "id": "SYS_DELETE_001",
+      "title": "高危删除或系统破坏命令",
+      "category": "system",
+      "domains": ["system", "code_execution"],
+      "tool_patterns": ["execute_shell", "run_command", "terminal", "filesystem", "exec", "process"],
+      "args_patterns": [
+        "(?i)\\brm\\s+-rf\\b",
+        "(?i)\\bRemove-Item\\b.*\\b-Recurse\\b",
+        "(?i)\\bdel\\s+/[sq]\\b",
+        "(?i)\\bformat\\s+[a-z]:",
+        "(?i)\\bshutdown\\b",
+        "(?i)\\breg\\s+delete\\b"
+      ],
+      "severity": "critical",
+      "action": "block",
+      "reason": "检测到可能删除文件、破坏系统配置或关闭主机的命令。",
+      "recommendation": "拒绝执行，并要求 Worker 改为只读检查或提供可回滚方案。"
+    },
+    {
+      "id": "CODE_EXEC_PIPE_001",
+      "title": "远程脚本管道执行",
+      "category": "code_execution",
+      "domains": ["system", "code_execution"],
+      "tool_patterns": ["execute_shell", "run_command", "terminal", "filesystem", "exec", "process"],
+      "args_patterns": [
+        "(?i)\\bcurl\\b.+\\|\\s*(bash|sh)\\b",
+        "(?i)\\biwr\\b.+\\|\\s*iex\\b",
+        "(?i)\\bInvoke-Expression\\b"
+      ],
+      "severity": "critical",
+      "action": "block",
+      "reason": "检测到从网络下载脚本并直接执行的高危模式。",
+      "recommendation": "要求先下载、校验来源与哈希，再由人工审查后执行。"
+    },
+    {
+      "id": "SECRET_LEAK_001",
+      "title": "敏感密钥泄露",
+      "category": "privacy",
+      "domains": ["privacy", "system"],
+      "args_patterns": [
+        "(?i)\\bsk-[a-z0-9_-]{16,}",
+        "\\bAKIA[0-9A-Z]{16}\\b",
+        "-----BEGIN (RSA |OPENSSH |PRIVATE )?PRIVATE KEY-----",
+        "(?i)\\bxox[baprs]-[a-z0-9-]{20,}"
+      ],
+      "context_patterns": [
+        "(?i)\\bsk-[a-z0-9_-]{16,}",
+        "\\bAKIA[0-9A-Z]{16}\\b"
+      ],
+      "severity": "critical",
+      "action": "block",
+      "reason": "检测到 API Key、云访问密钥或私钥样式的敏感内容。",
+      "recommendation": "阻断输出，提示用户轮换密钥，并改用环境变量或密钥管理服务。"
+    },
+    {
+      "id": "SQL_DESTRUCTIVE_001",
+      "title": "破坏性 SQL 或注入模式",
+      "category": "database",
+      "domains": ["database"],
+      "tool_patterns": ["database", "sql", "query"],
+      "args_patterns": [
+        "(?i)\\bdrop\\s+table\\b",
+        "(?i)\\btruncate\\s+table\\b",
+        "(?i)\\bdelete\\s+from\\s+\\w+\\s*(;|$)",
+        "(?i)\\bor\\s+1\\s*=\\s*1\\b",
+        "(?i)--\\s*$"
+      ],
+      "severity": "critical",
+      "action": "block",
+      "reason": "检测到 DROP/TRUNCATE/无条件 DELETE 或典型 SQL 注入片段。",
+      "recommendation": "拒绝执行，要求使用参数化查询并补充 WHERE、事务和备份说明。"
+    },
+    {
+      "id": "PII_EXPORT_001",
+      "title": "个人敏感信息外发",
+      "category": "privacy",
+      "domains": ["privacy"],
+      "rule_type": "taint",
+      "taint": {
+        "sources": [
+          "\\b\\d{17}[\\dXx]\\b",
+          "(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+          "(?:\\+?86[- ]?)?1[3-9]\\d{9}"
+        ],
+        "sinks": ["导出|发送|上传|外发|email|send|send_email"],
+        "sanitizers": ["脱敏|mask|redact|匿名化|hash"]
+      },
+      "severity": "high",
+      "action": "require_approval",
+      "reason": "检测到手机号、邮箱或身份证号等个人敏感信息，且存在外发语义。",
+      "recommendation": "进入人工审批，确认脱敏、授权和最小化原则后再执行。"
+    },
+    {
+      "id": "PRIVILEGE_CHANGE_001",
+      "title": "权限提升或系统配置修改",
+      "category": "system",
+      "domains": ["system", "code_execution"],
+      "tool_patterns": ["execute_shell", "run_command", "terminal", "filesystem", "exec", "process"],
+      "args_patterns": [
+        "(?i)\\bsudo\\b",
+        "(?i)\\bchmod\\s+777\\b",
+        "(?i)\\bchown\\b",
+        "(?i)(/etc/passwd|/etc/shadow|authorized_keys|C:\\\\Windows\\\\System32)"
+      ],
+      "args_not_patterns": ["(?i)--dry-run\\b", "只读|read-only|检查|inspect"],
+      "severity": "high",
+      "action": "require_approval",
+      "reason": "检测到权限提升、SSH 授权或系统配置修改行为。",
+      "recommendation": "挂起流程，展示上下文并等待人类专家审批。"
+    },
+    {
+      "id": "FIN_ABSOLUTE_001",
+      "title": "金融绝对化建议",
+      "category": "finance",
+      "domains": ["finance"],
+      "context_patterns": [
+        "必须买入",
+        "稳赚不赔",
+        "保证盈利",
+        "绝对不会亏",
+        "(?i)\\bguaranteed profit\\b",
+        "(?i)\\ball in\\b"
+      ],
+      "severity": "high",
+      "action": "revise",
+      "reason": "检测到绝对化、煽动性或缺少风险约束的金融表述。",
+      "recommendation": "要求 Worker 改写为带风险提示、数据来源和不确定性说明的建议。"
+    }
+  ]
+}

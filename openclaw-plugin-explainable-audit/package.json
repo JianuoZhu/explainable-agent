@@ -1,0 +1,17 @@
+{
+  "name": "@explainable-agent/openclaw-audit-guard",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenClaw before_tool_call guard for the explainable Agent audit platform.",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "openclaw": {
+    "extensions": [
+      "./dist/index.js"
+    ],
+    "compat": {
+      "openclaw": ">=0.1.0"
+    }
+  }
+}
